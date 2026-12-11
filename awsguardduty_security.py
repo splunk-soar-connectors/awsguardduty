@@ -23,6 +23,13 @@ SEVERITY_RANGES = {
     "Critical": (9.0, 10.1),
 }
 
+SEVERITY_FILTER_VALUES = {
+    "Low": ("1", "2", "3"),
+    "Medium": ("4", "5", "6"),
+    "High": ("7", "8"),
+    "Critical": ("9", "10"),
+}
+
 
 def severity_label(value):
     """Map the full documented numeric GuardDuty severity range to a label."""
@@ -37,12 +44,11 @@ def severity_label(value):
 
 
 def severity_criterion(label):
-    """Build GuardDuty range criteria for a user-facing severity label."""
-    bounds = SEVERITY_RANGES.get(label)
-    if not bounds:
+    """Build GuardDuty criteria using the documented values for each severity band."""
+    values = SEVERITY_FILTER_VALUES.get(label)
+    if values is None:
         return None
-    minimum, maximum = bounds
-    return {"Gte": minimum, "Lt": maximum}
+    return {"Equals": list(values)}
 
 
 def utc_milliseconds(value):
