@@ -15,7 +15,6 @@
 
 from datetime import datetime, timezone
 
-
 SEVERITY_RANGES = {
     "Low": (1.0, 4.0),
     "Medium": (4.0, 7.0),
