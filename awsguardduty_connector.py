@@ -28,7 +28,7 @@ from bs4 import UnicodeDammit
 from phantom.action_result import ActionResult
 from phantom.base_connector import BaseConnector
 
-from awsguardduty_consts import *
+import awsguardduty_consts as consts
 from awsguardduty_security import (
     record_pagination_token,
     severity_criterion,
@@ -72,7 +72,7 @@ class AwsGuarddutyConnector(BaseConnector):
             if input_str is not None and (self._python_version == 2 or always_encode):
                 input_str = UnicodeDammit(input_str).unicode_markup.encode("utf-8")
         except:
-            self.debug_print(AWSGUARDDUTY_PY_2TO3_ERR_MSG)
+            self.debug_print(consts.AWSGUARDDUTY_PY_2TO3_ERR_MSG)
 
         return input_str
 
@@ -81,8 +81,8 @@ class AwsGuarddutyConnector(BaseConnector):
         :param e: Exception object
         :return: error message
         """
-        error_code = AWSGUARDDUTY_ERR_CODE_UNAVAILABLE
-        error_msg = AWSGUARDDUTY_ERR_MSG_UNAVAILABLE
+        error_code = consts.AWSGUARDDUTY_ERR_CODE_UNAVAILABLE
+        error_msg = consts.AWSGUARDDUTY_ERR_MSG_UNAVAILABLE
 
         try:
             if e.args:
@@ -90,7 +90,7 @@ class AwsGuarddutyConnector(BaseConnector):
                     error_code = e.args[0]
                     error_msg = e.args[1]
                 elif len(e.args) == 1:
-                    error_code = AWSGUARDDUTY_ERR_CODE_UNAVAILABLE
+                    error_code = consts.AWSGUARDDUTY_ERR_CODE_UNAVAILABLE
                     error_msg = e.args[0]
         except:
             pass
@@ -98,9 +98,9 @@ class AwsGuarddutyConnector(BaseConnector):
         try:
             error_msg = self._handle_py_ver_compat_for_input_str(error_msg)
         except TypeError:
-            error_msg = AWSGUARDDUTY_UNICODE_DAMMIT_TYPE_ERR_MSG
+            error_msg = consts.AWSGUARDDUTY_UNICODE_DAMMIT_TYPE_ERR_MSG
         except:
-            error_msg = AWSGUARDDUTY_ERR_MSG_UNAVAILABLE
+            error_msg = consts.AWSGUARDDUTY_ERR_MSG_UNAVAILABLE
 
         return f"Error Code: {error_code}. Error Message: {error_msg}"
 
@@ -119,22 +119,23 @@ class AwsGuarddutyConnector(BaseConnector):
             try:
                 if not float(parameter).is_integer():
                     return action_result.set_status(
-                        phantom.APP_ERROR, AWSGUARDDUTY_VALID_INT_MSG.format(param=key)
+                        phantom.APP_ERROR, consts.AWSGUARDDUTY_VALID_INT_MSG.format(param=key)
                     ), None
 
                 parameter = int(parameter)
             except:
                 return action_result.set_status(
-                    phantom.APP_ERROR, AWSGUARDDUTY_VALID_INT_MSG.format(param=key)
+                    phantom.APP_ERROR, consts.AWSGUARDDUTY_VALID_INT_MSG.format(param=key)
                 ), None
 
             if parameter < 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, AWSGUARDDUTY_NON_NEG_INT_MSG.format(param=key)
+                    phantom.APP_ERROR, consts.AWSGUARDDUTY_NON_NEG_INT_MSG.format(param=key)
                 ), None
             if not allow_zero and parameter == 0:
                 return action_result.set_status(
-                    phantom.APP_ERROR, AWSGUARDDUTY_NON_NEG_NON_ZERO_INT_MSG.format(param=key)
+                    phantom.APP_ERROR,
+                    consts.AWSGUARDDUTY_NON_NEG_NON_ZERO_INT_MSG.format(param=key),
                 ), None
 
         return phantom.APP_SUCCESS, parameter
@@ -199,7 +200,7 @@ class AwsGuarddutyConnector(BaseConnector):
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
             return action_result.set_status(
-                phantom.APP_ERROR, f"{AWSGUARDDUTY_CREATE_CLIENT_ERR_MSG}. {error_message}"
+                phantom.APP_ERROR, f"{consts.AWSGUARDDUTY_CREATE_CLIENT_ERR_MSG}. {error_message}"
             )
 
         return phantom.APP_SUCCESS
@@ -247,10 +248,10 @@ class AwsGuarddutyConnector(BaseConnector):
         ret_val, _ = self._make_boto_call(action_result, "list_invitations", MaxResults=1)
 
         if phantom.is_fail(ret_val):
-            self.save_progress(AWSGUARDDUTY_TEST_CONN_FAILED_MSG)
+            self.save_progress(consts.AWSGUARDDUTY_TEST_CONN_FAILED_MSG)
             return action_result.get_status()
 
-        self.save_progress(AWSGUARDDUTY_TEST_CONN_PASSED_MSG)
+        self.save_progress(consts.AWSGUARDDUTY_TEST_CONN_PASSED_MSG)
         return action_result.set_status(phantom.APP_SUCCESS)
 
     def _create_container(self, finding):
@@ -273,7 +274,7 @@ class AwsGuarddutyConnector(BaseConnector):
             self.debug_print(container_creation_msg)
             self.save_progress(
                 "{}. {error_message}".format(
-                    AWSGUARDDUTY_CREATE_CONTAINER_ERR_MSG.format(finding_id=finding["Id"]),
+                    consts.AWSGUARDDUTY_CREATE_CONTAINER_ERR_MSG.format(finding_id=finding["Id"]),
                     error_message=container_creation_msg,
                 )
             )
@@ -300,7 +301,7 @@ class AwsGuarddutyConnector(BaseConnector):
         if phantom.is_fail(create_artifact_status):
             return phantom.APP_ERROR, create_artifact_msg
 
-        return phantom.APP_SUCCESS, AWSGUARDDUTY_CREATE_ARTIFACT_MSG
+        return phantom.APP_SUCCESS, consts.AWSGUARDDUTY_CREATE_ARTIFACT_MSG
 
     def _handle_on_poll(self, param):
         """This function is used to handle on_poll.
@@ -336,7 +337,7 @@ class AwsGuarddutyConnector(BaseConnector):
         checkpoint_ids = set()
 
         if not poll_now:
-            if self._state.get("checkpoint_version") != AWSGUARDDUTY_CHECKPOINT_VERSION:
+            if self._state.get("checkpoint_version") != consts.AWSGUARDDUTY_CHECKPOINT_VERSION:
                 try:
                     legacy_checkpoint = int(self._state.get("last_updated_time", initial_time))
                 except (TypeError, ValueError):
@@ -344,7 +345,7 @@ class AwsGuarddutyConnector(BaseConnector):
                 checkpoint_time = min(legacy_checkpoint, initial_time)
                 self._state["last_updated_time"] = checkpoint_time
                 self._state["last_updated_ids"] = []
-                self._state["checkpoint_version"] = AWSGUARDDUTY_CHECKPOINT_VERSION
+                self._state["checkpoint_version"] = consts.AWSGUARDDUTY_CHECKPOINT_VERSION
             elif not reset_checkpoint:
                 try:
                     checkpoint_time = int(self._state.get("last_updated_time", initial_time))
@@ -360,11 +361,13 @@ class AwsGuarddutyConnector(BaseConnector):
                 checkpoint_ids = set()
                 self._state["last_updated_time"] = checkpoint_time
                 self._state["last_updated_ids"] = []
-                self._state["checkpoint_version"] = AWSGUARDDUTY_CHECKPOINT_VERSION
+                self._state["checkpoint_version"] = consts.AWSGUARDDUTY_CHECKPOINT_VERSION
 
         if reset_checkpoint or poll_now:
             criteria_dict = {
-                "updatedAt": {"Gt": max(0, initial_time - AWSGUARDDUTY_CHECKPOINT_OVERLAP_MS)}
+                "updatedAt": {
+                    "Gt": max(0, initial_time - consts.AWSGUARDDUTY_CHECKPOINT_OVERLAP_MS)
+                }
             }
             if not poll_now and first_run:
                 self._state["first_run"] = False
@@ -378,7 +381,9 @@ class AwsGuarddutyConnector(BaseConnector):
             # GuardDuty evaluates this boundary at one-second accuracy. Query an
             # overlap and suppress only findings proven durable at the checkpoint.
             criteria_dict = {
-                "updatedAt": {"Gt": max(0, checkpoint_time - AWSGUARDDUTY_CHECKPOINT_OVERLAP_MS)}
+                "updatedAt": {
+                    "Gt": max(0, checkpoint_time - consts.AWSGUARDDUTY_CHECKPOINT_OVERLAP_MS)
+                }
             }
 
         if not self._state.get("detector_id"):
@@ -539,7 +544,7 @@ class AwsGuarddutyConnector(BaseConnector):
 
             if phantom.is_fail(artifacts_creation_status):
                 self.debug_print(
-                    f"{AWSGUARDDUTY_CREATE_ARTIFACT_ERR_MSG.format(container_id=container_id)}. {artifacts_creation_msg}"
+                    f"{consts.AWSGUARDDUTY_CREATE_ARTIFACT_ERR_MSG.format(container_id=container_id)}. {artifacts_creation_msg}"
                 )
                 save_failures += 1
                 checkpoint_blocked = True
@@ -559,7 +564,7 @@ class AwsGuarddutyConnector(BaseConnector):
         if not poll_now and last_successful_updated_at and next_checkpoint_time >= checkpoint_time:
             self._state["last_updated_time"] = next_checkpoint_time
             self._state["last_updated_ids"] = sorted(next_checkpoint_ids)
-            self._state["checkpoint_version"] = AWSGUARDDUTY_CHECKPOINT_VERSION
+            self._state["checkpoint_version"] = consts.AWSGUARDDUTY_CHECKPOINT_VERSION
 
         summary = action_result.update_summary({})
         summary["save_failures"] = save_failures
@@ -583,7 +588,8 @@ class AwsGuarddutyConnector(BaseConnector):
         except AttributeError:
             return RetVal(
                 action_result.set_status(
-                    phantom.APP_ERROR, AWSGUARDDUTY_INVALID_METHOD_ERR_MSG.format(method=method)
+                    phantom.APP_ERROR,
+                    consts.AWSGUARDDUTY_INVALID_METHOD_ERR_MSG.format(method=method),
                 ),
                 None,
             )
@@ -594,7 +600,8 @@ class AwsGuarddutyConnector(BaseConnector):
             error_message = self._get_error_message_from_exception(e)
             return RetVal(
                 action_result.set_status(
-                    phantom.APP_ERROR, f"{AWSGUARDDUTY_BOTO3_CONN_FAILED_MSG}. {error_message}"
+                    phantom.APP_ERROR,
+                    f"{consts.AWSGUARDDUTY_BOTO3_CONN_FAILED_MSG}. {error_message}",
                 ),
                 None,
             )
@@ -603,7 +610,9 @@ class AwsGuarddutyConnector(BaseConnector):
             resp_json = self._sanitize_dates(resp_json)
         except:
             return RetVal(
-                action_result.set_status(phantom.APP_ERROR, AWSGUARDDUTY_PROCESS_RESPONSE_ERR_MSG),
+                action_result.set_status(
+                    phantom.APP_ERROR, consts.AWSGUARDDUTY_PROCESS_RESPONSE_ERR_MSG
+                ),
                 None,
             )
 
@@ -634,13 +643,13 @@ class AwsGuarddutyConnector(BaseConnector):
         finding_ids = list(filter(None, finding_ids))
         if not finding_ids:
             return action_result.set_status(
-                phantom.APP_ERROR, AWSGUARDDUTY_INVALID_FINDING_ID_ERR_MSG
+                phantom.APP_ERROR, consts.AWSGUARDDUTY_INVALID_FINDING_ID_ERR_MSG
             )
 
         feedback = param["feedback"]
-        if feedback not in AWSGUARDDUTY_FEEDBACK_LIST:
+        if feedback not in consts.AWSGUARDDUTY_FEEDBACK_LIST:
             return action_result.set_status(
-                phantom.APP_ERROR, AWSGUARDDUTY_INVALID_FEEDBACK_ERR_MSG
+                phantom.APP_ERROR, consts.AWSGUARDDUTY_INVALID_FEEDBACK_ERR_MSG
             )
 
         ret_val, valid_findings_ids = self._validate_findings_id(
@@ -680,7 +689,9 @@ class AwsGuarddutyConnector(BaseConnector):
             action_result.add_data(response)
             del valid_findings_ids[: min(50, len(valid_findings_ids))]
 
-        return action_result.set_status(phantom.APP_SUCCESS, AWSGUARDDUTY_UPDATE_FINDING_SUCC_MSG)
+        return action_result.set_status(
+            phantom.APP_SUCCESS, consts.AWSGUARDDUTY_UPDATE_FINDING_SUCC_MSG
+        )
 
     def _validate_findings_id(self, findings_ids, record_state, action_result, detector_id):
         # Validation of the correctness of the findings_ids
@@ -741,13 +752,17 @@ class AwsGuarddutyConnector(BaseConnector):
             del findings_ids[: min(50, len(findings_ids))]
 
         if not valid_id_found:
-            action_result.set_status(phantom.APP_ERROR, AWSGUARDDUTY_FINDING_ID_NOT_FOUND_ERR_MSG)
+            action_result.set_status(
+                phantom.APP_ERROR, consts.AWSGUARDDUTY_FINDING_ID_NOT_FOUND_ERR_MSG
+            )
             return False, valid_finding_ids
 
         if not valid_finding_ids:
             action_result.set_status(
                 phantom.APP_SUCCESS,
-                AWSGUARDDUTY_FINDING_ID_IN_RECORD_STATE_ERR_MSG.format(record_state=record_state),
+                consts.AWSGUARDDUTY_FINDING_ID_IN_RECORD_STATE_ERR_MSG.format(
+                    record_state=record_state
+                ),
             )
             return False, valid_finding_ids
         return True, valid_finding_ids
@@ -775,7 +790,7 @@ class AwsGuarddutyConnector(BaseConnector):
         finding_ids = list(filter(None, finding_ids))
         if not finding_ids:
             return action_result.set_status(
-                phantom.APP_ERROR, AWSGUARDDUTY_INVALID_FINDING_ID_ERR_MSG
+                phantom.APP_ERROR, consts.AWSGUARDDUTY_INVALID_FINDING_ID_ERR_MSG
             )
 
         ret_val, valid_findings_ids = self._validate_findings_id(
@@ -803,7 +818,9 @@ class AwsGuarddutyConnector(BaseConnector):
             action_result.add_data(response)
             del valid_findings_ids[: min(50, len(valid_findings_ids))]
 
-        return action_result.set_status(phantom.APP_SUCCESS, AWSGUARDDUTY_ARCHIVE_FINDING_SUCC_MSG)
+        return action_result.set_status(
+            phantom.APP_SUCCESS, consts.AWSGUARDDUTY_ARCHIVE_FINDING_SUCC_MSG
+        )
 
     def _handle_unarchive_finding(self, param):
         """
@@ -828,7 +845,7 @@ class AwsGuarddutyConnector(BaseConnector):
         finding_ids = list(filter(None, finding_ids))
         if not finding_ids:
             return action_result.set_status(
-                phantom.APP_ERROR, AWSGUARDDUTY_INVALID_FINDING_ID_ERR_MSG
+                phantom.APP_ERROR, consts.AWSGUARDDUTY_INVALID_FINDING_ID_ERR_MSG
             )
 
         ret_val, valid_findings_ids = self._validate_findings_id(
@@ -857,7 +874,7 @@ class AwsGuarddutyConnector(BaseConnector):
             del valid_findings_ids[: min(50, len(valid_findings_ids))]
 
         return action_result.set_status(
-            phantom.APP_SUCCESS, AWSGUARDDUTY_UNARCHIVE_FINDING_SUCC_MSG
+            phantom.APP_SUCCESS, consts.AWSGUARDDUTY_UNARCHIVE_FINDING_SUCC_MSG
         )
 
     def _paginator(self, method_name, limit, action_result, **kwargs):
@@ -878,18 +895,18 @@ class AwsGuarddutyConnector(BaseConnector):
         }
 
         set_name = dic_map.get(method_name)[0]
-        item_limit = limit or AWSGUARDDUTY_MAX_PAGINATION_ITEMS
+        item_limit = limit or consts.AWSGUARDDUTY_MAX_PAGINATION_ITEMS
 
         while True:
             page_count += 1
-            if page_count > AWSGUARDDUTY_MAX_PAGINATION_PAGES:
+            if page_count > consts.AWSGUARDDUTY_MAX_PAGINATION_PAGES:
                 action_result.set_status(
                     phantom.APP_ERROR,
-                    f"Pagination exceeded the maximum of {AWSGUARDDUTY_MAX_PAGINATION_PAGES} pages",
+                    f"Pagination exceeded the maximum of {consts.AWSGUARDDUTY_MAX_PAGINATION_PAGES} pages",
                 )
                 return None
             remaining = item_limit - len(list_items)
-            request_limit = min(AWSGUARDDUTY_MAX_PER_PAGE_LIMIT, remaining)
+            request_limit = min(consts.AWSGUARDDUTY_MAX_PER_PAGE_LIMIT, remaining)
             if request_limit <= 0:
                 return list_items[:item_limit]
             if next_token:
@@ -954,7 +971,7 @@ class AwsGuarddutyConnector(BaseConnector):
         limit = param.get("limit")
 
         # Integer validation for 'limit' action parameter
-        ret_val, limit = self._validate_integer(action_result, limit, AWSGUARDDUTY_LIMIT_KEY)
+        ret_val, limit = self._validate_integer(action_result, limit, consts.AWSGUARDDUTY_LIMIT_KEY)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1010,7 +1027,7 @@ class AwsGuarddutyConnector(BaseConnector):
             severity = severity_criterion(severity)
             if severity is None:
                 return action_result.set_status(
-                    phantom.APP_ERROR, AWSGUARDDUTY_INVALID_SEVERITY_ERR_MSG
+                    phantom.APP_ERROR, consts.AWSGUARDDUTY_INVALID_SEVERITY_ERR_MSG
                 )
 
         public_ip = param.get("public_ip")
@@ -1018,7 +1035,7 @@ class AwsGuarddutyConnector(BaseConnector):
         limit = param.get("limit")
 
         # Integer validation for 'limit' action parameter
-        ret_val, limit = self._validate_integer(action_result, limit, AWSGUARDDUTY_LIMIT_KEY)
+        ret_val, limit = self._validate_integer(action_result, limit, consts.AWSGUARDDUTY_LIMIT_KEY)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1104,7 +1121,7 @@ class AwsGuarddutyConnector(BaseConnector):
         limit = param.get("limit")
 
         # Integer validation for 'limit' action parameter
-        ret_val, limit = self._validate_integer(action_result, limit, AWSGUARDDUTY_LIMIT_KEY)
+        ret_val, limit = self._validate_integer(action_result, limit, consts.AWSGUARDDUTY_LIMIT_KEY)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1159,7 +1176,7 @@ class AwsGuarddutyConnector(BaseConnector):
         limit = param.get("limit")
 
         # Integer validation for 'limit' action parameter
-        ret_val, limit = self._validate_integer(action_result, limit, AWSGUARDDUTY_LIMIT_KEY)
+        ret_val, limit = self._validate_integer(action_result, limit, consts.AWSGUARDDUTY_LIMIT_KEY)
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -1265,21 +1282,23 @@ class AwsGuarddutyConnector(BaseConnector):
         try:
             self._python_version = int(sys.version_info[0])
         except:
-            return self.set_status(phantom.APP_ERROR, AWSGUARDDUTY_ERR_FETCHING_PYTHON_VERSION_MSG)
+            return self.set_status(
+                phantom.APP_ERROR, consts.AWSGUARDDUTY_ERR_FETCHING_PYTHON_VERSION_MSG
+            )
 
         config = self.get_config()
 
-        self._days = config.get("poll_now_days", AWSGUARDDUTY_POLL_NOW_DAYS)
+        self._days = config.get("poll_now_days", consts.AWSGUARDDUTY_POLL_NOW_DAYS)
 
         # Integer validation for 'poll_now_days' configuration parameter
         ret_val, self._days = self._validate_integer(
-            self, self._days, AWSGUARDDUTY_POLL_NOW_DAYS_KEY
+            self, self._days, consts.AWSGUARDDUTY_POLL_NOW_DAYS_KEY
         )
         if phantom.is_fail(ret_val):
             return self.get_status()
 
         self._filter_name = config.get("filter_name")
-        self._region = AWSGUARDDUTY_REGION_DICT.get(config[AWSGUARDDUTY_JSON_REGION])
+        self._region = consts.AWSGUARDDUTY_REGION_DICT.get(config[consts.AWSGUARDDUTY_JSON_REGION])
 
         self._proxy = {}
         env_vars = config.get("_reserved_environment_variables", {})
@@ -1302,7 +1321,7 @@ class AwsGuarddutyConnector(BaseConnector):
         self._secret_key = config.get("secret_key")
 
         if not (self._access_key and self._secret_key):
-            return self.set_status(phantom.APP_ERROR, AWSGUARDDUTY_BAD_ASSET_CONFIG_ERR_MSG)
+            return self.set_status(phantom.APP_ERROR, consts.AWSGUARDDUTY_BAD_ASSET_CONFIG_ERR_MSG)
 
         return phantom.APP_SUCCESS
 
