@@ -1,7 +1,7 @@
 # AWS GuardDuty
 
 Publisher: Splunk <br>
-Connector Version: 2.1.14 <br>
+Connector Version: 2.1.15 <br>
 Product Vendor: AWS <br>
 Product Name: GuardDuty <br>
 Minimum Product Version: 7.0.0
