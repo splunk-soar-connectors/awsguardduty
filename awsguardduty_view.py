@@ -1,4 +1,4 @@
-# File: awsguardduty_view.py
+# This source file is awsguardduty_view.py.
 #
 # Copyright (c) 2019-2026 Splunk Inc.
 #
