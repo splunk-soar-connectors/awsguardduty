@@ -71,7 +71,7 @@ class AwsGuarddutyConnector(BaseConnector):
         try:
             if input_str is not None and (self._python_version == 2 or always_encode):
                 input_str = UnicodeDammit(input_str).unicode_markup.encode("utf-8")
-        except:
+        except BaseException:
             self.debug_print(consts.AWSGUARDDUTY_PY_2TO3_ERR_MSG)
 
         return input_str
@@ -92,14 +92,14 @@ class AwsGuarddutyConnector(BaseConnector):
                 elif len(e.args) == 1:
                     error_code = consts.AWSGUARDDUTY_ERR_CODE_UNAVAILABLE
                     error_msg = e.args[0]
-        except:
+        except BaseException:
             pass
 
         try:
             error_msg = self._handle_py_ver_compat_for_input_str(error_msg)
         except TypeError:
             error_msg = consts.AWSGUARDDUTY_UNICODE_DAMMIT_TYPE_ERR_MSG
-        except:
+        except BaseException:
             error_msg = consts.AWSGUARDDUTY_ERR_MSG_UNAVAILABLE
 
         return f"Error Code: {error_code}. Error Message: {error_msg}"
@@ -123,7 +123,7 @@ class AwsGuarddutyConnector(BaseConnector):
                     ), None
 
                 parameter = int(parameter)
-            except:
+            except BaseException:
                 return action_result.set_status(
                     phantom.APP_ERROR, consts.AWSGUARDDUTY_VALID_INT_MSG.format(param=key)
                 ), None
@@ -209,7 +209,7 @@ class AwsGuarddutyConnector(BaseConnector):
         try:
             json.dumps(cur_obj)
             return cur_obj
-        except:
+        except BaseException:
             pass
 
         if isinstance(cur_obj, dict):
@@ -458,7 +458,7 @@ class AwsGuarddutyConnector(BaseConnector):
 
             try:
                 del res["ResponseMetadata"]
-            except:
+            except BaseException:
                 pass
 
             findings_data = res.get("Findings")
@@ -481,7 +481,7 @@ class AwsGuarddutyConnector(BaseConnector):
                             for element in s3BucketDetails_list:
                                 s3BucketDetails_dict[element["Arn"]] = element
                             finding["Resource"]["S3BucketDetails"] = s3BucketDetails_dict
-                    except:
+                    except BaseException:
                         continue
 
             all_findings.extend(findings_data)
@@ -608,7 +608,7 @@ class AwsGuarddutyConnector(BaseConnector):
 
         try:
             resp_json = self._sanitize_dates(resp_json)
-        except:
+        except BaseException:
             return RetVal(
                 action_result.set_status(
                     phantom.APP_ERROR, consts.AWSGUARDDUTY_PROCESS_RESPONSE_ERR_MSG
@@ -684,7 +684,7 @@ class AwsGuarddutyConnector(BaseConnector):
 
             try:
                 del response["ResponseMetadata"]
-            except:
+            except BaseException:
                 pass
             action_result.add_data(response)
             del valid_findings_ids[: min(50, len(valid_findings_ids))]
@@ -812,7 +812,7 @@ class AwsGuarddutyConnector(BaseConnector):
 
             try:
                 del response["ResponseMetadata"]
-            except:
+            except BaseException:
                 pass
 
             action_result.add_data(response)
@@ -867,7 +867,7 @@ class AwsGuarddutyConnector(BaseConnector):
 
             try:
                 del response["ResponseMetadata"]
-            except:
+            except BaseException:
                 pass
 
             action_result.add_data(response)
@@ -991,7 +991,7 @@ class AwsGuarddutyConnector(BaseConnector):
                 return action_result.get_status()
             try:
                 del res["ResponseMetadata"]
-            except:
+            except BaseException:
                 pass
             res["FilterName"] = filter
             action_result.add_data(res)
@@ -1082,7 +1082,7 @@ class AwsGuarddutyConnector(BaseConnector):
 
             try:
                 del res["ResponseMetadata"]
-            except:
+            except BaseException:
                 pass
 
             findings_data = res.get("Findings")
@@ -1145,7 +1145,7 @@ class AwsGuarddutyConnector(BaseConnector):
 
             try:
                 del res["ResponseMetadata"]
-            except:
+            except BaseException:
                 pass
 
             res["ThreatIntelSetId"] = threat
@@ -1197,7 +1197,7 @@ class AwsGuarddutyConnector(BaseConnector):
 
             try:
                 del res["ResponseMetadata"]
-            except:
+            except BaseException:
                 pass
 
             res["IpSetId"] = ip_set
@@ -1233,7 +1233,7 @@ class AwsGuarddutyConnector(BaseConnector):
 
             try:
                 del res["ResponseMetadata"]
-            except:
+            except BaseException:
                 pass
 
             res["DetectorId"] = detector
@@ -1281,7 +1281,7 @@ class AwsGuarddutyConnector(BaseConnector):
         # Fetching the Python major version
         try:
             self._python_version = int(sys.version_info[0])
-        except:
+        except BaseException:
             return self.set_status(
                 phantom.APP_ERROR, consts.AWSGUARDDUTY_ERR_FETCHING_PYTHON_VERSION_MSG
             )
